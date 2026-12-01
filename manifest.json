@@ -1,0 +1,20 @@
+{
+  "name": "Family Expense Tracker",
+  "short_name": "Expense Tracker",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#2E86AB",
+  "theme_color": "#2E86AB",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

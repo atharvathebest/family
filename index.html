@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Expense Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .header { background: #2E86AB; color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2rem; margin-bottom: 10px; }
+        .content { padding: 30px; }
+        .stat-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .stat { background: #f8f9fa; padding: 20px; border-radius: 12px; text-align: center; border-left: 4px solid #2E86AB; }
+        .stat h3 { color: #666; font-size: 0.85rem; margin-bottom: 10px; text-transform: uppercase; }
+        .stat .value { font-size: 1.5rem; font-weight: bold; color: #2E86AB; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        .category { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; }
+        .budget-bar { height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden; }
+        .budget-fill { height: 100%; }
+        .add-form { margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 12px; }
+        input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        .btn { background: #2E86AB; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; }
+        .btn-add { background: #4CAF50; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 Family Expense Tracker</h1>
+            <p>Pallavi, Ganesh, Atharva, Dhriti</p>
+        </div>
+        <div class="content">
+            <div class="stat-card">
+                <div class="stat"><h3>Total Spent (₹)</h3><div class="value" id="total-spent">₹1,24,700</div></div>
+                <div class="stat"><h3>Budget Remaining</h3><div class="value" id="budget-remaining">₹35,300</div></div>
+                <div class="stat"><h3>Family Members</h3><div class="value" id="members-count">4</div></div>
+                <div class="stat"><h3>This Week</h3><div class="value" id="weekly">₹8,900</div></div>
+            </div>
+            <h2>Budget Progress</h2>
+            <div id="budgets-container"></div>
+            <h2 style="margin-top: 30px;">Recent Expenses</h2>
+            <table>
+                <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Member</th><th>Amount (₹)</th></tr></thead>
+                <tbody id="expenses-table"></tbody>
+            </table>
+            <div class="add-form">
+                <h3 style="margin-bottom: 15px;">➕ Add New Expense</h3>
+                <input type="number" id="amount" placeholder="Amount (₹)">
+                <input type="text" id="description" placeholder="Description">
+                <select id="category">
+                    <option value="groceries">Groceries</option>
+                    <option value="dining">Dining Out</option>
+                    <option value="entertainment">Entertainment</option>
+                    <option value="transportation">Transportation</option>
+                    <option value="utilities">Utilities</option>
+                    <option value="health">Health</option>
+                    <option value="education">Education</option>
+                    <option value="other">Other</option>
+                </select>
+                <select id="member">
+                    <option value="Pallavi">👩‍👧 Pallavi (Mother)</option>
+                    <option value="Ganesh">👨‍👦 Ganesh (Father)</option>
+                    <option value="Atharva">👦 Atharva (Son)</option>
+                    <option value="Dhriti">👧 Dhriti (Daughter)</option>
+                </select>
+                <button class="btn btn-add" style="width: 100%;" onclick="addExpense()">Add Expense</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let expenses = [];
+        let budgets = [
+            { id: 'groceries', name: 'Groceries', budget: 35000, spent: 18700 },
+            { id: 'dining', name: 'Dining Out', budget: 15000, spent: 6500 },
+            { id: 'entertainment', name: 'Entertainment', budget: 12000, spent: 8900 },
+            { id: 'transportation', name: 'Transportation', budget: 12000, spent: 3200 },
+            { id: 'utilities', name: 'Utilities', budget: 25000, spent: 13500 },
+            { id: 'health', name: 'Health', budget: 8000, spent: 5200 },
+            { id: 'education', name: 'Education', budget: 15000, spent: 7500 },
+            { id: 'other', name: 'Other', budget: 8000, spent: 3800 }
+        ];
+        
+        function loadData() {
+            const saved = localStorage.getItem('familyExpenseTracker_v2');
+            if (saved) {
+                try { expenses = JSON.parse(saved).expenses || []; budgets = JSON.parse(saved).budgets || budgets; } catch(e) {}
+            }
+        }
+        
+        function saveData() {
+            localStorage.setItem('familyExpenseTracker_v2', JSON.stringify({ expenses, budgets }));
+        }
+        
+        function updateStats() {
+            const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const budgetTotal = budgets.reduce((sum, b) => sum + b.budget, 0);
+            const spentTotal = budgets.reduce((sum, b) => sum + b.spent, 0);
+            document.getElementById('total-spent').textContent = '₹' + total.toLocaleString('en-IN');
+            document.getElementById('budget-remaining').textContent = '₹' + (budgetTotal - spentTotal).toLocaleString('en-IN');
+            document.getElementById('members-count').textContent = '4';
+        }
+        
+        function renderBudgets() {
+            const container = document.getElementById('budgets-container');
+            container.innerHTML = '';
+            budgets.forEach(b => {
+                const pct = (b.spent / b.budget) * 100;
+                const status = pct >= 90 ? 'red' : pct >= 70 ? 'orange' : 'green';
+                const div = document.createElement('div');
+                div.innerHTML = '<div style="margin-bottom: 15px;"><div style="display:flex;justify-content:space-between;"><span>' + b.name + '</span><span>₹' + b.spent + ' / ₹' + b.budget + '</span></div>' +
+                    '<div class="budget-bar"><div class="budget-fill" style="width:' + Math.min(pct, 100) + '%;background:' + (status === 'green' ? '#4CAF50' : status === 'orange' ? '#FF9800' : '#F44336') + '"></div></div></div>';
+                container.appendChild(div);
+            });
+        }
+        
+        function renderExpenses() {
+            const tbody = document.getElementById('expenses-table');
+            const sorted = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+            tbody.innerHTML = '';
+            sorted.slice(0, 10).forEach(e => {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td>' + new Date(e.date).toLocaleDateString() + '</td><td>' + e.description + '</td><td>' + e.category + '</td><td>' + e.paidBy + '</td><td style="color:#F44336;">-₹' + e.amount + '</td>';
+                tbody.appendChild(row);
+            });
+        }
+        
+        function addExpense() {
+            const amount = parseFloat(document.getElementById('amount').value);
+            const description = document.getElementById('description').value;
+            const category = document.getElementById('category').value;
+            const paidBy = document.getElementById('member').value;
+            
+            if (!amount || !description) { alert('Enter amount and description'); return; }
+            
+            expenses.unshift({ id: Date.now(), amount, description, category, paidBy, date: new Date().toISOString() });
+            const b = budgets.find(x => x.id === category);
+            if (b) b.spent += amount;
+            
+            saveData();
+            document.getElementById('amount').value = '';
+            document.getElementById('description').value = '';
+            renderExpenses();
+            renderBudgets();
+            updateStats();
+            alert('✓ Expense added!');
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() { loadData(); renderBudgets(); renderExpenses(); updateStats(); });
+    </script>
+</body>
+</html>
